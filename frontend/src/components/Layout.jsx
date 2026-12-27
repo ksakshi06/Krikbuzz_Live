@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Radio, LogOut, ShieldCheck, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import GlobalVideoBackground from './GlobalVideoBackground.jsx';
+import GlobalSnowfall from './GlobalSnowfall.jsx';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', end: true },
@@ -42,6 +43,7 @@ export default function Layout({ children }) {
   return (
     <div className="relative flex min-h-screen flex-col text-slate-50">
       <GlobalVideoBackground />
+      <GlobalSnowfall />
       <header className={headerClass}>
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
           <NavLink to="/" className="flex items-center gap-2.5">
