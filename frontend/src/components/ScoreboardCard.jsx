@@ -63,7 +63,7 @@ export default function ScoreboardCard({ match, innings, recentBalls = [], wsSta
           <div className="mt-5 flex flex-wrap items-baseline gap-4">
             <div className="text-5xl font-black tracking-tight text-white sm:text-6xl">
               {totalRuns}
-              <span className="text-[#56a6ff]">/{totalWickets}</span>
+              <span className="text-lime-400">/{totalWickets}</span>
             </div>
             <div className="text-lg font-semibold text-slate-300">
               {overs} <span className="text-sm font-normal text-slate-400">overs</span>

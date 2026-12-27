@@ -65,7 +65,7 @@ export default function BallTimeline({ balls = [] }) {
               <p className="mt-1 text-sm text-slate-300">{formatBallOutcome(ball)}</p>
 
               {ball.commentary && (
-                <p className="mt-1.5 border-l-2 border-[#2589ff]/50 pl-2.5 text-xs italic text-cyan-200/90">
+                <p className="mt-1.5 rounded-r-lg border-l-2 border-lime-400/70 bg-lime-400/5 py-1 pl-2.5 pr-2 text-xs italic text-slate-200">
                   {ball.commentary}
                 </p>
               )}
