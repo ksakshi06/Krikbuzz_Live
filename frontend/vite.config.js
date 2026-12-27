@@ -8,8 +8,12 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        target: 'http://localhost:5055',
         changeOrigin: true,
+      },
+      '/ws': {
+        target: 'ws://localhost:5055',
+        ws: true,
       },
     },
   },

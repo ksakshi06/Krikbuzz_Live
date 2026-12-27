@@ -1,7 +1,11 @@
 import Match from '../models/Match.js';
 import Innings from '../models/Innings.js';
 import BallEvent from '../models/BallEvent.js';
-import { computeNextScore, validateDeliveryInput } from './scoringService.js';
+import {
+  computeNextScore,
+  isInningsComplete,
+  validateDeliveryInput,
+} from './scoringService.js';
 
 export function parseSinceParam(raw) {
   if (raw === undefined || raw === null || raw === '') return 0;
@@ -53,6 +57,35 @@ export async function getBallsSince(matchId, since = 0) {
 export async function recordDelivery(matchId, rawDelivery) {
   const delivery = validateDeliveryInput(rawDelivery);
 
+  // Guard BEFORE incrementing lastSequence so completed innings never allocate wasted sequence IDs
+  const existingMatch = await Match.findOne({ matchId }).lean();
+  if (!existingMatch) {
+    const err = new Error(`Match not found: ${matchId}`);
+    err.statusCode = 404;
+    throw err;
+  }
+
+  if (existingMatch.status === 'completed' || existingMatch.status === 'innings_break') {
+    const err = new Error(
+      `Cannot record delivery: match "${matchId}" is in status "${existingMatch.status}"`
+    );
+    err.statusCode = 409;
+    throw err;
+  }
+
+  let innings = await Innings.findOne({
+    matchId,
+    inningsNumber: delivery.inningsNumber,
+  });
+
+  if (innings && isInningsComplete(innings, existingMatch.maxOvers)) {
+    const err = new Error(
+      `Cannot record delivery: innings ${delivery.inningsNumber} for match "${matchId}" is already completed`
+    );
+    err.statusCode = 409;
+    throw err;
+  }
+
   // Atomic sequence increment guarantees uniqueness and monotonicity per match
   const match = await Match.findOneAndUpdate(
     { matchId },
@@ -60,18 +93,7 @@ export async function recordDelivery(matchId, rawDelivery) {
     { new: true }
   );
 
-  if (!match) {
-    const err = new Error(`Match not found: ${matchId}`);
-    err.statusCode = 404;
-    throw err;
-  }
-
   const sequenceId = match.lastSequence;
-
-  let innings = await Innings.findOne({
-    matchId,
-    inningsNumber: delivery.inningsNumber,
-  });
 
   if (!innings) {
     const battingTeam =

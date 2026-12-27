@@ -4,6 +4,16 @@ export function isLegalDelivery(extraType = 'none') {
   return extraType !== 'wide' && extraType !== 'no_ball';
 }
 
+export function isInningsComplete(innings, maxOvers = 20) {
+  if (!innings) return false;
+  const maxLegalBalls = Math.max(1, Number(maxOvers) || 20) * 6;
+  return (
+    innings.status === 'completed' ||
+    (innings.totalWickets || 0) >= 10 ||
+    (innings.legalBalls || 0) >= maxLegalBalls
+  );
+}
+
 export function formatOvers(legalBalls) {
   const safeBalls = Math.max(0, Math.floor(Number(legalBalls) || 0));
   const completedOvers = Math.floor(safeBalls / 6);

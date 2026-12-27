@@ -65,6 +65,31 @@ export function broadcastBall(matchId, ballEvent) {
   return sentCount;
 }
 
+/**
+ * Broadcast non-ball match events (prediction_submitted, prediction_locked,
+ * over_scored, leaderboard_updated) to all clients subscribed to the match.
+ */
+export function broadcastMatchEvent(matchId, type, data = {}) {
+  const clients = subscriptions.get(matchId);
+  if (!clients || clients.size === 0) return 0;
+
+  const payload = JSON.stringify({
+    type,
+    matchId,
+    timestamp: Date.now(),
+    data,
+  });
+
+  let sentCount = 0;
+  for (const ws of clients) {
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(payload);
+      sentCount += 1;
+    }
+  }
+  return sentCount;
+}
+
 export function initWebSocketServer(httpServer, options = {}) {
   if (wss) {
     return wss;

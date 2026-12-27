@@ -2,13 +2,23 @@ import http from 'node:http';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import env from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import healthRoutes from './routes/healthRoutes.js';
 import matchRoutes from './routes/matchRoutes.js';
+import authRoutes from './routes/authRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import predictionRoutes from './routes/predictionRoutes.js';
+import leaderboardRoutes from './routes/leaderboardRoutes.js';
+import chatRoutes from './routes/chatRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { closeWebSocketServer, initWebSocketServer } from './services/websocketService.js';
-import { startDemoSimulator, stopDemoSimulator } from './services/demoSimulatorService.js';
+import {
+  ensureDemoMatch,
+  startDemoSimulator,
+  stopDemoSimulator,
+} from './services/demoSimulatorService.js';
 
 const app = express();
 
@@ -22,10 +32,16 @@ app.use(
 );
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
 // API routes
 app.use('/api/health', healthRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api/matches', matchRoutes);
+app.use('/api/predictions', predictionRoutes);
+app.use('/api/leaderboard', leaderboardRoutes);
+app.use('/api/chat', chatRoutes);
 
 // Error handling
 app.use(notFoundHandler);
@@ -43,18 +59,21 @@ async function startServer() {
       `[SERVER] Krikbuzz Live API running on http://localhost:${env.port} (${env.nodeEnv})`
     );
 
-    if (env.enableDemoSimulator) {
-      if (dbConnected) {
-        try {
+    if (dbConnected) {
+      try {
+        await ensureDemoMatch();
+        console.log('[SEED] Demo match ("demo") and innings 1 initialized');
+
+        if (env.enableDemoSimulator) {
           await startDemoSimulator(env.demoIntervalMs);
-        } catch (err) {
-          console.error(`[SIM] Failed to start demo simulator: ${err.message}`);
         }
-      } else {
-        console.warn(
-          '[SIM] ENABLE_DEMO_SIMULATOR=true, but MongoDB is not connected. Simulator not started.'
-        );
+      } catch (err) {
+        console.error(`[SEED] Demo initialization failed: ${err.message}`);
       }
+    } else if (env.enableDemoSimulator) {
+      console.warn(
+        '[SIM] ENABLE_DEMO_SIMULATOR=true, but MongoDB is not connected. Simulator not started.'
+      );
     }
   });
 }
